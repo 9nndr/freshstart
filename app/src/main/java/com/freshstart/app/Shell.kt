@@ -16,7 +16,8 @@ object Shell {
     }.getOrDefault(false)
 
     /** يشغّل أمر بصلاحية adb. يرجع (نجح، المخرجات). استدعِه خارج الـ main thread. */
-    fun sh(command: String, timeoutMs: Long = DEFAULT_TIMEOUT): Pair<Boolean, String> = try {
+    fun sh(command: String, timeoutMs: Long = DEFAULT_TIMEOUT): Pair<Boolean, String> {
+        return try {
         val method = Shizuku::class.java.getDeclaredMethod(
             "newProcess", Array<String>::class.java, Array<String>::class.java, String::class.java
         ).apply { isAccessible = true }
@@ -32,13 +33,15 @@ object Shell {
         if (!finished) {
             runCatching { process.destroy() }
             reader.join(600)
-            return false to (sb.toString().trim() + "\n[انتهت المدة]")
+            false to (sb.toString().trim() + "\n[انتهت المدة]")
+        } else {
+            reader.join(1500)
+            val code = runCatching { process.exitValue() }.getOrDefault(-1)
+            (code == 0) to sb.toString().trim()
         }
-        reader.join(1500)
-        val code = runCatching { process.exitValue() }.getOrDefault(-1)
-        (code == 0) to sb.toString().trim()
-    } catch (e: Exception) {
-        false to (e.message ?: e.toString())
+        } catch (e: Exception) {
+            false to (e.message ?: e.toString())
+        }
     }
 
     data class Options(
