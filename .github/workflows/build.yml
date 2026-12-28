@@ -98,6 +98,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           name: freshstart-apk
@@ -116,16 +118,4 @@ jobs:
           target: default
           arch: x86_64
           disable-animations: true
-          script: |
-            set -e
-            adb install -r apk/freshstart-*.apk
-            adb shell am start -W -n com.freshstart.app/.MainActivity
-            sleep 10
-            PID=$(adb shell pidof com.freshstart.app | tr -d '\r')
-            if [ -z "$PID" ]; then echo "::error::app crashed on launch"; adb logcat -d -b crash; exit 1; fi
-            echo "running pid=$PID"
-            adb shell input tap 500 900 || true
-            sleep 3
-            PID2=$(adb shell pidof com.freshstart.app | tr -d '\r')
-            if [ -z "$PID2" ]; then echo "::error::app died after first interaction"; adb logcat -d -b crash; exit 1; fi
-            adb logcat -d -b crash | tail -30
+          script: bash .github/smoke.sh
